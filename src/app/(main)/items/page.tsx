@@ -357,16 +357,6 @@ export default function ItemsPage() {
                       )
                     ) : null}
 
-                    {applicantTotal > 0 ? (
-                      <button
-                        type="button"
-                        onClick={() => setRouletteItemId(item.id)}
-                        className="btn-secondary min-h-[54px] text-lg"
-                      >
-                        <Dices size={22} /> 4종 룰렛 다시 돌려보기 (데모)
-                      </button>
-                    ) : null}
-
                     {isAdminView && item.status === "drawn" && item.sold_at ? (
                       <Alert tone="blue">
                         판매가 끝났어요. [정산] 탭에서 입금 확인 후 정산을 확정해 주세요.
