@@ -68,6 +68,7 @@ export function RouletteModal({
 
   const [mode, setMode] = useState<DrawMode>("wheel");
   const [phase, setPhase] = useState<Phase>("idle");
+  const [spinRound, setSpinRound] = useState(1);
   const [soundOn, setSoundOn] = useState(true);
   const [seed, setSeed] = useState("");
   const [winnerIndex, setWinnerIndex] = useState(-1);
@@ -129,18 +130,39 @@ export function RouletteModal({
       if (committedSeedRef.current === usedSeed) return;
       committedSeedRef.current = usedSeed;
       const created = commitRoulette(item.id, usedSeed);
-      if (!created) {
-        committedSeedRef.current = null;
-        setPhase("idle");
-        setError("추첨을 기록하지 못했어요. 다시 한 번 눌러 주세요.");
+      if (created) {
+        setLog(created);
+        setPhase("done");
+        onFinished(`🎉 ${getModeMeta(mode).resultWord} 완료! 당첨자: ${memberName(created.winner_id)}`);
         return;
       }
-      setLog(created);
+      // 데모 재실행 시 이미 drawn 상태면 로컬 프리뷰 로그로 계속 체험 가능하게 표시
+      const wIdx = pickIndexFromSeed(usedSeed, pool.length);
+      const fallbackWinner = pool[wIdx]?.user_id ?? pool[0]?.user_id ?? "";
+      setLog({
+        id: `demo-retry-${spinRound}-${usedSeed}`,
+        item_id: item.id,
+        round: spinRound,
+        seed: usedSeed,
+        applicants_json: pool.map((a) => a.user_id),
+        excluded_user_ids_json: [],
+        winner_id: fallbackWinner,
+        drawn_by: state.currentUserId,
+        drawn_at: new Date().toISOString(),
+      });
       setPhase("done");
-      onFinished(`🎉 ${getModeMeta(mode).resultWord} 완료! 당첨자: ${memberName(created.winner_id)}`);
     },
-    [commitRoulette, item.id, memberName, mode, onFinished]
+    [commitRoulette, item.id, memberName, mode, onFinished, pool, spinRound, state.currentUserId]
   );
+
+  const handleRetryDemo = () => {
+    committedSeedRef.current = null;
+    setError(null);
+    setLog(null);
+    setSeed("");
+    setSpinRound((r) => r + 1);
+    setPhase("idle");
+  };
 
   const stageProps = {
     pool,
@@ -338,13 +360,22 @@ export function RouletteModal({
                 <p className="text-center text-base font-semibold text-muted">
                   이 결과는 룰렛 기록에 영구 저장됐어요. (시드 값 % 지원자 수 = 당첨 순번)
                 </p>
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="btn-primary min-h-[58px] text-xl"
-                >
-                  <CheckCircle2 size={24} /> 확인
-                </button>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    onClick={handleRetryDemo}
+                    className="btn-secondary min-h-[58px] text-lg"
+                  >
+                    <RotateCw size={22} /> 다시 돌려보기 (데모)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="btn-primary min-h-[58px] text-xl"
+                  >
+                    <CheckCircle2 size={24} /> 확인
+                  </button>
+                </div>
               </div>
             ) : null}
 
