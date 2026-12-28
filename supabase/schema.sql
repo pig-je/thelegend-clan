@@ -669,13 +669,9 @@ create policy "events_update_admin"
 create policy "events_delete_admin"
   on public.events for delete to authenticated using (public.is_admin());
 
--- attendance: 조회는 전체, 본인 자동 출석(디스코드 검증)은 본인만, 수동 인정은 관리자만
+-- attendance: 조회는 전체, 출석 체크(INSERT/UPDATE/DELETE)는 관리자만 가능
 create policy "attendance_select_authenticated"
   on public.attendance for select to authenticated using (true);
-
-create policy "attendance_insert_self_discord"
-  on public.attendance for insert to authenticated
-  with check (user_id = auth.uid() and is_manual = false and verified_by_discord = true);
 
 create policy "attendance_insert_admin"
   on public.attendance for insert to authenticated with check (public.is_admin());

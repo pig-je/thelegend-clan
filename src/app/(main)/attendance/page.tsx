@@ -52,7 +52,7 @@ export default function AttendancePage() {
 
   return (
     <div className="space-y-5">
-      <PageTitle title="출석" subtitle="디스코드 음성방에 들어가 있으면 [참석 확인]만 누르면 돼요." />
+      <PageTitle title="출석" subtitle="출석 체크는 관리자만 할 수 있어요. 혈원은 내 출석·점수만 확인해요." />
 
       {banner ? (
         <Alert tone={banner.tone} className="text-xl">
@@ -73,7 +73,7 @@ export default function AttendancePage() {
         </ul>
         <p className="mt-3 text-[16px] font-semibold text-body">
           같은 세션은 한 사람당 한 번만 점수를 받을 수 있어요.
-          {isAdminView ? " 지금은 관리자 보기라서 세션 마감과 수동 출석 인정도 할 수 있어요." : " 관리자 보기로 바꾸면 세션 마감과 수동 출석 인정을 할 수 있어요."}
+          {isAdminView ? " 지금은 관리자 보기라서 직접 출석 체크·세션 마감을 할 수 있어요." : " 출석 체크는 관리자만 할 수 있어요."}
         </p>
       </Card>
 
@@ -110,14 +110,19 @@ export default function AttendancePage() {
                     <CheckCircle2 size={26} className="shrink-0" />
                     참석 확인 완료 (+{ev.points}점 받았어요)
                   </div>
-                ) : (
+                ) : isAdminView ? (
                   <button
                     type="button"
                     onClick={() => handleCheckIn(ev)}
                     className="btn-primary mt-4 min-h-[58px] text-xl"
                   >
-                    <CheckCircle2 size={24} /> 참석 확인
+                    <CheckCircle2 size={24} /> 관리자 출석 체크 (+{ev.points}점)
                   </button>
+                ) : (
+                  <div className="mt-4 flex items-center gap-2 rounded-2xl border-2 border-line bg-canvas px-4 py-4 text-lg font-bold text-body">
+                    <Lock size={22} className="shrink-0 text-muted" />
+                    관리자 출석 확인 대기 중
+                  </div>
                 )}
 
                 {isAdminView ? (

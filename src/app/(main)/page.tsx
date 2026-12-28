@@ -79,7 +79,7 @@ export default function HomePage() {
         </p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <Link href="/attendance" className="btn-primary">
-            <CalendarCheck size={22} /> 출석 체크하기
+            <CalendarCheck size={22} /> 내 출석 보기
           </Link>
           <Link href="/items" className="btn-secondary">
             <Gift size={22} /> 지원 아이템 보기
