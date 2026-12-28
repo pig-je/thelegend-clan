@@ -1,12 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { PencilLine, Search, ShieldCheck, Users } from "lucide-react";
+import { ChevronRight, PencilLine, Search, ShieldCheck, Sparkles, Swords } from "lucide-react";
 import { useClan } from "@/components/ClanProvider";
 import { Alert, Badge, Card, InfoLine, Modal, PageTitle, type Tone } from "@/components/ui";
 import { formatDateTime } from "@/lib/date";
 import { CLASS_STYLE, ROLE_LABEL } from "@/lib/labels";
-import { CLASSES, type ClassName } from "@/lib/types";
+import { CLASSES, type ClassName, type Member } from "@/lib/types";
 
 type ClassFilter = "전체" | ClassName;
 
@@ -24,6 +24,7 @@ export default function MembersPage() {
   const [filter, setFilter] = useState<ClassFilter>("전체");
   const [query, setQuery] = useState("");
   const [profileOpen, setProfileOpen] = useState(false);
+  const [selectedMember, setSelectedMember] = useState<Member | null>(null);
   const [nicknameInput, setNicknameInput] = useState("");
   const [modalBanner, setModalBanner] = useState<{ tone: Tone; text: string } | null>(null);
 
@@ -172,8 +173,13 @@ export default function MembersPage() {
             const classStyle = CLASS_STYLE[m.class_name];
             const mainChar = m.main_user_id ? getMember(m.main_user_id) : undefined;
             return (
-              <Card key={m.id}>
-                <div className="flex items-start gap-3">
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => setSelectedMember(m)}
+                className="w-full rounded-3xl border-2 border-line bg-white p-5 text-left shadow-sm transition-colors hover:border-brand hover:bg-tint/40 active:scale-[0.99]"
+              >
+                <div className="flex items-center gap-3">
                   <span
                     className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-xl font-extrabold text-white ${classStyle.ring}`}
                   >
@@ -194,7 +200,7 @@ export default function MembersPage() {
                       <span className={`rounded-full px-2.5 py-0.5 text-base font-bold ${classStyle.bg} ${classStyle.text}`}>
                         {m.class_name}
                       </span>
-                      <span>Lv.{m.level}</span>
+                      <span className="font-extrabold text-ink">Lv.{m.level}</span>
                       <span>· 보유 {m.points}점</span>
                     </p>
                     {m.is_alt ? (
@@ -202,32 +208,116 @@ export default function MembersPage() {
                         본캐: {mainChar ? mainChar.char_name : "알 수 없음"}
                       </p>
                     ) : null}
+                    <p className="mt-1.5 text-[15px] font-bold text-muted">
+                      장비 {m.gear.length}개 · 주요 스킬 {m.skills.length}개 · 눌러서 상세 보기
+                    </p>
                   </div>
+                  <ChevronRight size={26} className="shrink-0 text-muted" />
                 </div>
-
-                <div className="mt-3 space-y-1.5 text-[16px] font-semibold text-body">
-                  <p>
-                    <span className="font-bold text-muted">디스코드</span>{" "}
-                    {m.discord_id ? (
-                      <span className="font-bold text-emerald-700">연동됨 ({m.discord_nick ?? m.char_name})</span>
-                    ) : (
-                      <span className="text-muted">미연동</span>
-                    )}
-                  </p>
-                  <p>
-                    <span className="font-bold text-muted">스킬</span>{" "}
-                    {m.skills.length > 0 ? m.skills.join(" · ") : "없음"}
-                  </p>
-                  <p>
-                    <span className="font-bold text-muted">장비</span>{" "}
-                    {m.gear.length > 0 ? m.gear.join(" · ") : "없음"}
-                  </p>
-                </div>
-              </Card>
+              </button>
             );
           })}
         </div>
       )}
+
+      {/* 혈원 상세 모달 (레벨 · 장비 · 주요 스킬) */}
+      <Modal
+        open={Boolean(selectedMember)}
+        onClose={() => setSelectedMember(null)}
+        title={selectedMember ? `${selectedMember.char_name} 상세 정보` : "혈원 상세 정보"}
+      >
+        {selectedMember ? (
+          <div className="space-y-5">
+            <div className="flex items-center gap-3 rounded-2xl bg-canvas px-4 py-4">
+              <span
+                className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl text-2xl font-extrabold text-white ${CLASS_STYLE[selectedMember.class_name].ring}`}
+              >
+                {selectedMember.char_name.slice(0, 1)}
+              </span>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-2xl font-extrabold text-ink">{selectedMember.char_name}</p>
+                  {selectedMember.is_alt ? <Badge tone="slate">부캐</Badge> : null}
+                  {selectedMember.role !== "member" ? (
+                    <Badge tone="amber">{ROLE_LABEL[selectedMember.role]}</Badge>
+                  ) : null}
+                </div>
+                <p className="mt-1 text-lg font-bold text-body">
+                  {selectedMember.class_name} · <span className="text-brand">Lv.{selectedMember.level}</span> · {selectedMember.points}점
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-2xl bg-canvas px-4 py-2">
+              <InfoLine label="레벨">Lv.{selectedMember.level}</InfoLine>
+              <InfoLine label="클래스">{selectedMember.class_name}</InfoLine>
+              <InfoLine label="보유 점수">{selectedMember.points}점</InfoLine>
+              <InfoLine label="디스코드">
+                {selectedMember.discord_id
+                  ? `연동됨 (${selectedMember.discord_nick ?? selectedMember.char_name})`
+                  : "미연동"}
+              </InfoLine>
+            </div>
+
+            <div>
+              <h3 className="flex items-center gap-2 text-xl font-extrabold text-ink">
+                <Swords size={22} className="text-brand" /> 장비 목록 ({selectedMember.gear.length}개)
+              </h3>
+              {selectedMember.gear.length === 0 ? (
+                <p className="mt-2 rounded-2xl bg-canvas px-4 py-3 text-[16px] font-semibold text-muted">
+                  등록된 장비가 없어요.
+                </p>
+              ) : (
+                <ul className="mt-2 space-y-2">
+                  {selectedMember.gear.map((item) => (
+                    <li
+                      key={item}
+                      className="rounded-2xl border-2 border-line bg-white px-4 py-3 text-lg font-bold text-ink"
+                    >
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div>
+              <h3 className="flex items-center gap-2 text-xl font-extrabold text-ink">
+                <Sparkles size={22} className="text-amber-600" /> 주요 스킬 ({selectedMember.skills.length}개)
+              </h3>
+              {selectedMember.skills.length === 0 ? (
+                <p className="mt-2 rounded-2xl bg-canvas px-4 py-3 text-[16px] font-semibold text-muted">
+                  등록된 주요 스킬이 없어요.
+                </p>
+              ) : (
+                <ul className="mt-2 space-y-2">
+                  {selectedMember.skills.map((skill) => (
+                    <li
+                      key={skill}
+                      className="rounded-2xl border-2 border-blue-200 bg-tint px-4 py-3 text-lg font-bold text-blue-900"
+                    >
+                      {skill}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            {selectedMember.id === currentUser.id ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedMember(null);
+                  openProfile();
+                }}
+                className="btn-secondary"
+              >
+                <PencilLine size={22} /> 내 프로필 · 닉네임 변경
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+      </Modal>
 
       {/* 내 프로필 & 닉네임 변경 모달 */}
       <Modal open={profileOpen} onClose={() => setProfileOpen(false)} title="내 프로필 & 닉네임 변경">
