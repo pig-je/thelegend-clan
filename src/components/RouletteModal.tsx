@@ -26,7 +26,7 @@ export function RouletteModal({
   onClose: () => void;
   onFinished: (message: string) => void;
 }) {
-  const { getDrawPool, commitRoulette, memberName, getMember, state } = useClan();
+  const { getDrawPool, commitRoulette, memberName, getMember, currentUser, state } = useClan();
   const [copiedDist, setCopiedDist] = useState(false);
 
   const sourceEvent = state.events.find((e) => e.id === item.source_event_id);
@@ -144,15 +144,18 @@ export function RouletteModal({
         item_id: item.id,
         round: spinRound,
         seed: usedSeed,
-        applicants_json: pool.map((a) => a.user_id),
+        applicants_json: pool.map((a) => ({
+          user_id: a.user_id,
+          char_name: memberName(a.user_id),
+        })),
         excluded_user_ids_json: [],
         winner_id: fallbackWinner,
-        drawn_by: state.currentUserId,
+        drawn_by: currentUser.id,
         drawn_at: new Date().toISOString(),
       });
       setPhase("done");
     },
-    [commitRoulette, item.id, memberName, mode, onFinished, pool, spinRound, state.currentUserId]
+    [commitRoulette, currentUser.id, item.id, memberName, mode, onFinished, pool, spinRound]
   );
 
   const handleRetryDemo = () => {
