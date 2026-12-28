@@ -35,6 +35,69 @@ button:disabled {
   cursor: not-allowed;
 }
 
+/* 뽑기 모드 전용 미세 애니메이션 */
+@keyframes drawRunBob {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-3px);
+  }
+}
+.animate-run-bob {
+  animation: drawRunBob 0.26s ease-in-out infinite alternate;
+}
+
+@keyframes drawBombShake {
+  0%,
+  100% {
+    transform: translateX(0) rotate(0deg);
+  }
+  20% {
+    transform: translateX(-6px) rotate(-2deg);
+  }
+  40% {
+    transform: translateX(6px) rotate(2deg);
+  }
+  60% {
+    transform: translateX(-4px) rotate(-1.5deg);
+  }
+  80% {
+    transform: translateX(4px) rotate(1.5deg);
+  }
+}
+.animate-bomb-shake {
+  animation: drawBombShake 0.36s ease-in-out;
+}
+
+@keyframes drawBombPulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.08);
+  }
+}
+.animate-bomb-pulse {
+  animation: drawBombPulse 0.45s ease-in-out infinite;
+}
+
+@keyframes drawWinnerPop {
+  0% {
+    transform: scale(0.92);
+  }
+  60% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.animate-winner-pop {
+  animation: drawWinnerPop 0.5s ease-out;
+}
+
 @layer components {
   /* 큰 글씨 · 큰 터치 영역 입력칸 (40대 이상 눈과 손에 맞춤) */
   .field {
