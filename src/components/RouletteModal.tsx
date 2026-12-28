@@ -58,8 +58,14 @@ export function RouletteModal({
     window.setTimeout(() => setCopiedDist(false), 2000);
   };
 
-  // 모달을 연 순간의 지원자 순서를 고정합니다.
-  const [pool] = useState<ItemApplication[]>(() => getDrawPool(item.id));
+  // 모달을 연 순간의 지원자 순서를 고정합니다. (이미 당첨 완료된 데모 재시도는 전체 지원자로 폴백)
+  const [pool] = useState<ItemApplication[]>(() => {
+    const active = getDrawPool(item.id);
+    if (active.length > 0) return active;
+    return state.applications.filter(
+      (a) => a.item_id === item.id && a.status !== "cancelled" && a.status !== "forfeited"
+    );
+  });
   const [excludedNames] = useState<string[]>(() =>
     state.applications
       .filter((a) => a.item_id === item.id && a.status === "forfeited")
