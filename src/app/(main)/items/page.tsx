@@ -146,6 +146,23 @@ export default function ItemsPage() {
         </ul>
       </Card>
 
+      {/* 룰렛 바로가기 배너 (어느 탭에서든 룰렛 바로 찾게) */}
+      {tab !== "pending" && grouped.pending.length > 0 ? (
+        <button
+          type="button"
+          onClick={() => setTab("pending")}
+          className="flex min-h-[60px] w-full items-center justify-between gap-3 rounded-2xl border-2 border-brand bg-tint px-5 py-3 text-left transition-colors hover:bg-blue-100"
+        >
+          <span className="flex items-center gap-2.5 text-lg font-extrabold text-brand">
+            <Dices size={26} className="shrink-0" />
+            룰렛 추첨 대기 {grouped.pending.length}개 있어요!
+          </span>
+          <span className="shrink-0 rounded-full bg-brand px-3.5 py-1 text-base font-extrabold text-white">
+            바로 열기 →
+          </span>
+        </button>
+      ) : null}
+
       {/* 탭 */}
       <div className="grid grid-cols-3 gap-2" role="tablist" aria-label="아이템 상태 탭">
         {TABS.map((t) => {
@@ -275,7 +292,19 @@ export default function ItemsPage() {
                         <Dices size={24} /> 룰렛 돌리기
                       </button>
                     ) : (
-                      <Alert tone="blue">관리자 보기로 바꾸면 룰렛을 돌릴 수 있어요.</Alert>
+                      <div className="space-y-2">
+                        <button
+                          type="button"
+                          onClick={() => setRouletteItemId(item.id)}
+                          disabled={pool.length === 0}
+                          className="btn-secondary min-h-[56px] text-lg"
+                        >
+                          <Dices size={24} /> 룰렛 화면 보기 ({pool.length}명)
+                        </button>
+                        <p className="text-center text-base font-semibold text-muted">
+                          실제 당첨 추첨은 상단 &lsquo;관리자 보기&rsquo;에서 돌릴 수 있어요.
+                        </p>
+                      </div>
                     )}
                   </div>
                 ) : null}
