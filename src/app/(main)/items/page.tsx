@@ -226,8 +226,8 @@ export default function ItemsPage() {
                 <h3 className="mt-3 text-2xl font-extrabold leading-snug text-ink">{item.name}</h3>
 
                 <div className="mt-2">
-                  <InfoLine label="습득일">{formatDate(item.acquired_at)}</InfoLine>
-                  <InfoLine label="출처">{sourceEventTitle(item.source_event_id)}</InfoLine>
+                  <InfoLine label="습득 일시">{formatDateTime(item.acquired_at)}</InfoLine>
+                  <InfoLine label="보스 이름">{sourceEventTitle(item.source_event_id)}</InfoLine>
                   <InfoLine label="판매가">{formatAdena(item.sale_price)}</InfoLine>
                   <InfoLine label="지원자">{applicantTotal}명</InfoLine>
                   {mine ? (

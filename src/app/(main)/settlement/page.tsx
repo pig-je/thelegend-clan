@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CheckCircle2, HandCoins, Save, Wallet } from "lucide-react";
+import { CheckCircle2, Copy, HandCoins, Save, Wallet } from "lucide-react";
 import { useClan } from "@/components/ClanProvider";
 import { RoleToggle } from "@/components/RoleToggle";
 import { Alert, Badge, Card, InfoLine, PageTitle, type Tone } from "@/components/ui";
@@ -21,10 +21,20 @@ export default function SettlementPage() {
     confirmSettlement,
     markPayoutPaid,
     memberName,
+    getMember,
   } = useClan();
 
   const [banner, setBanner] = useState<{ tone: Tone; text: string } | null>(null);
   const [feeInput, setFeeInput] = useState<string>(() => String(state.defaultFeeRate));
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const copyDistText = (key: string, text: string) => {
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      navigator.clipboard.writeText(text).catch(() => {});
+    }
+    setCopiedId(key);
+    window.setTimeout(() => setCopiedId((prev) => (prev === key ? null : prev)), 2000);
+  };
 
   const nowMs = useMemo(() => Date.now(), []);
   const thisWeek = useMemo(() => getWeekKey(nowMs), [nowMs]);
@@ -253,10 +263,10 @@ export default function SettlementPage() {
                     <h3 className="mt-2 text-2xl font-extrabold leading-snug text-ink">{item.name}</h3>
 
                     <div className="mt-2">
-                      <InfoLine label="습득일">{formatDate(item.acquired_at)}</InfoLine>
+                      <InfoLine label="습득 일시">{formatDateTime(item.acquired_at)}</InfoLine>
                       <InfoLine label="판매일">{item.sold_at ? formatDate(item.sold_at) : "-"}</InfoLine>
                       <InfoLine label="판매가">{formatAdena(item.sale_price)}</InfoLine>
-                      <InfoLine label="출처">{eventLabel(item.source_event_id)}</InfoLine>
+                      <InfoLine label="보스 이름">{eventLabel(item.source_event_id)}</InfoLine>
                       <InfoLine label="당첨자(입금자)">
                         {item.winner_id ? memberName(item.winner_id) : "-"}
                       </InfoLine>
@@ -308,9 +318,62 @@ export default function SettlementPage() {
                       </InfoLine>
                       <InfoLine label="자투리 (혈맹비)">{formatAdena(calc.remainder)}</InfoLine>
                     </div>
-                    <p className="mt-2 text-base font-semibold text-muted">
-                      참석자: {participantIds.length > 0 ? participantIds.map((id) => memberName(id)).join(", ") : "없음"}
-                    </p>
+                    <div className="mt-3 space-y-2 rounded-2xl border-2 border-blue-200 bg-tint px-4 py-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-[16px] font-extrabold text-blue-900">
+                          디코 출석 혈원 · ID · 1인당 분배금 ({participantIds.length}명)
+                        </p>
+                        {participantIds.length > 0 ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              copyDistText(
+                                `pending-${item.id}`,
+                                [
+                                  `[${item.name}] 분배 명단`,
+                                  `습득: ${formatDateTime(item.acquired_at)}`,
+                                  `보스: ${eventLabel(item.source_event_id)}`,
+                                  `판매가: ${formatAdena(item.sale_price)} (공제 ${calc.feeRate}%)`,
+                                  ...participantIds.map((uid) => {
+                                    const m = getMember(uid);
+                                    return `${memberName(uid)} (ID: ${m?.login_id ?? uid.slice(0, 8)}) · ${formatAdena(calc.perPerson)}`;
+                                  }),
+                                ].join("\n")
+                              )
+                            }
+                            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 border-brand bg-white px-3.5 text-base font-extrabold text-brand hover:bg-blue-50"
+                          >
+                            <Copy size={18} />
+                            {copiedId === `pending-${item.id}` ? "복사됨!" : "명단 복사"}
+                          </button>
+                        ) : null}
+                      </div>
+                      {participantIds.length === 0 ? (
+                        <p className="text-[16px] font-semibold text-body">출석 기록 없음</p>
+                      ) : (
+                        <ul className="space-y-1.5">
+                          {participantIds.map((uid) => {
+                            const m = getMember(uid);
+                            return (
+                              <li
+                                key={uid}
+                                className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 text-[16px] font-bold text-ink"
+                              >
+                                <span>
+                                  {memberName(uid)}{" "}
+                                  <span className="font-mono text-[15px] font-semibold text-muted">
+                                    (ID: {m?.login_id ?? uid.slice(0, 8)})
+                                  </span>
+                                </span>
+                                <span className="font-extrabold text-brand">
+                                  {formatAdena(calc.perPerson)}
+                                </span>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+                    </div>
 
                     <button
                       type="button"
@@ -374,8 +437,14 @@ export default function SettlementPage() {
                       <Badge tone="green">정산 완료</Badge>
                     </div>
                     <div className="mt-2">
-                      <InfoLine label="습득일">{formatDate(s.acquired_at)}</InfoLine>
+                      <InfoLine label="습득 일시">{formatDateTime(s.acquired_at)}</InfoLine>
                       <InfoLine label="판매일">{formatDate(s.sold_at)}</InfoLine>
+                      <InfoLine label="보스 이름">
+                        {(() => {
+                          const srcItem = state.items.find((it) => it.id === s.item_id);
+                          return srcItem ? eventLabel(srcItem.source_event_id) : "출처 없음";
+                        })()}
+                      </InfoLine>
                       <InfoLine label="판매가">{formatAdena(s.sale_price)}</InfoLine>
                       <InfoLine label="공제율 · 공제액">
                         {s.fee_rate}% · {formatAdena(s.fee_amount)}
@@ -388,31 +457,65 @@ export default function SettlementPage() {
                       확정 {formatDateTime(s.settled_at)} · {memberName(s.settled_by)}
                     </p>
 
-                    <ul className="mt-4 space-y-2">
-                      {rows.map((p) => (
-                        <li
-                          key={p.id}
-                          className="flex flex-col gap-2 rounded-2xl border-2 border-line px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
-                        >
-                          <div>
-                            <p className="text-lg font-extrabold text-ink">{memberName(p.user_id)}</p>
-                            <p className="text-[16px] font-semibold text-body">{formatAdena(p.amount)}</p>
-                          </div>
-                          {p.is_paid ? (
-                            <Badge tone="green" className="self-start sm:self-center">
-                              ✅ 지급 완료{p.paid_at ? ` · ${formatDateTime(p.paid_at)}` : ""}
-                            </Badge>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => handlePay(p.id, memberName(p.user_id))}
-                              className="btn-primary min-h-[52px] w-full px-5 text-lg sm:w-auto"
-                            >
-                              <CheckCircle2 size={22} /> 지급 완료
-                            </button>
-                          )}
-                        </li>
-                      ))}
+                    <div className="mt-3 flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const srcItem = state.items.find((it) => it.id === s.item_id);
+                          copyDistText(
+                            `settled-${s.id}`,
+                            [
+                              `[${s.item_name}] 정산 명단`,
+                              `습득: ${formatDateTime(s.acquired_at)}`,
+                              `보스: ${srcItem ? eventLabel(srcItem.source_event_id) : "출처 없음"}`,
+                              `판매가: ${formatAdena(s.sale_price)} (공제 ${s.fee_rate}%)`,
+                              ...rows.map((p) => {
+                                const m = getMember(p.user_id);
+                                return `${memberName(p.user_id)} (ID: ${m?.login_id ?? p.user_id.slice(0, 8)}) · ${formatAdena(p.amount)}${p.is_paid ? " [지급완료]" : ""}`;
+                              }),
+                            ].join("\n")
+                          );
+                        }}
+                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 border-brand bg-white px-3.5 text-base font-extrabold text-brand hover:bg-tint"
+                      >
+                        <Copy size={18} />
+                        {copiedId === `settled-${s.id}` ? "복사됨!" : "분배 명단 복사"}
+                      </button>
+                    </div>
+
+                    <ul className="mt-3 space-y-2">
+                      {rows.map((p) => {
+                        const m = getMember(p.user_id);
+                        return (
+                          <li
+                            key={p.id}
+                            className="flex flex-col gap-2 rounded-2xl border-2 border-line px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+                          >
+                            <div>
+                              <p className="text-lg font-extrabold text-ink">
+                                {memberName(p.user_id)}{" "}
+                                <span className="font-mono text-[15px] font-semibold text-muted">
+                                  (ID: {m?.login_id ?? p.user_id.slice(0, 8)})
+                                </span>
+                              </p>
+                              <p className="text-[16px] font-bold text-brand">{formatAdena(p.amount)}</p>
+                            </div>
+                            {p.is_paid ? (
+                              <Badge tone="green" className="self-start sm:self-center">
+                                ✅ 지급 완료{p.paid_at ? ` · ${formatDateTime(p.paid_at)}` : ""}
+                              </Badge>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => handlePay(p.id, memberName(p.user_id))}
+                                className="btn-primary min-h-[52px] w-full px-5 text-lg sm:w-auto"
+                              >
+                                <CheckCircle2 size={22} /> 지급 완료
+                              </button>
+                            )}
+                          </li>
+                        );
+                      })}
                     </ul>
                   </Card>
                 );

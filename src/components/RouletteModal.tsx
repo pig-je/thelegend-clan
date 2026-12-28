@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CheckCircle2, RotateCw, Trophy, Volume2, VolumeX } from "lucide-react";
+import { CheckCircle2, Copy, RotateCw, Trophy, Volume2, VolumeX } from "lucide-react";
 import { useClan } from "./ClanProvider";
 import { Alert, InfoLine, Modal } from "./ui";
 import { generateSeed, pickIndexFromSeed } from "@/lib/roulette";
 import { formatDateTime } from "@/lib/date";
+import { calculateSettlement, formatAdena } from "@/lib/settlement";
 import type { ClanItem, ItemApplication, RouletteLog } from "@/lib/types";
 import { Confetti } from "./draws/Confetti";
 import { WheelStage } from "./draws/WheelStage";
@@ -25,7 +26,37 @@ export function RouletteModal({
   onClose: () => void;
   onFinished: (message: string) => void;
 }) {
-  const { getDrawPool, commitRoulette, memberName, state } = useClan();
+  const { getDrawPool, commitRoulette, memberName, getMember, state } = useClan();
+  const [copiedDist, setCopiedDist] = useState(false);
+
+  const sourceEvent = state.events.find((e) => e.id === item.source_event_id);
+  const attendeeIds = Array.from(
+    new Set(state.attendance.filter((a) => a.event_id === item.source_event_id).map((a) => a.user_id))
+  );
+  const effectiveFeeRate = item.fee_rate ?? state.defaultFeeRate;
+  const distCalc = calculateSettlement(item.sale_price, effectiveFeeRate, attendeeIds.length);
+  const attendeeSummaryLines = attendeeIds.map((uid) => {
+    const m = getMember(uid);
+    const idText = m?.login_id ?? uid.slice(0, 8);
+    return `${memberName(uid)} (ID: ${idText}) · ${formatAdena(distCalc.perPerson)}`;
+  });
+
+  const handleCopyDistribution = () => {
+    const header = [
+      `[${item.name}] 분배 명단`,
+      `습득: ${formatDateTime(item.acquired_at)}`,
+      `보스: ${sourceEvent ? sourceEvent.title : "출처 없음"}`,
+      `판매가: ${formatAdena(item.sale_price)} (공제 ${effectiveFeeRate}% · ${attendeeIds.length}명)`,
+      `1인당: ${formatAdena(distCalc.perPerson)}`,
+      "",
+      ...attendeeSummaryLines,
+    ].join("\n");
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      navigator.clipboard.writeText(header).catch(() => {});
+    }
+    setCopiedDist(true);
+    window.setTimeout(() => setCopiedDist(false), 2000);
+  };
 
   // 모달을 연 순간의 지원자 순서를 고정합니다.
   const [pool] = useState<ItemApplication[]>(() => getDrawPool(item.id));
@@ -248,6 +279,8 @@ export function RouletteModal({
                   <InfoLine label="뽑기 방식">
                     {meta.emoji} {meta.name}
                   </InfoLine>
+                  <InfoLine label="습득 일시">{formatDateTime(item.acquired_at)}</InfoLine>
+                  <InfoLine label="보스 이름">{sourceEvent ? sourceEvent.title : "출처 없음"}</InfoLine>
                   <InfoLine label="추첨 라운드">{log.round}회차</InfoLine>
                   <InfoLine label="난수 시드">
                     <span className="font-mono tracking-wider">{log.seed}</span>
@@ -255,6 +288,52 @@ export function RouletteModal({
                   <InfoLine label="지원자 수">{log.applicants_json.length}명</InfoLine>
                   <InfoLine label="추첨 관리자">{memberName(log.drawn_by)}</InfoLine>
                   <InfoLine label="추첨 시각">{formatDateTime(log.drawn_at)}</InfoLine>
+                </div>
+
+                {/* 출석 혈원 ID + 1인당 분배금 */}
+                <div className="space-y-2 rounded-2xl border-2 border-blue-200 bg-tint px-4 py-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-lg font-extrabold text-blue-900">
+                      출석 혈원 · 1인당 분배금 ({attendeeIds.length}명)
+                    </p>
+                    {attendeeIds.length > 0 ? (
+                      <button
+                        type="button"
+                        onClick={handleCopyDistribution}
+                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 border-brand bg-white px-3.5 text-base font-extrabold text-brand hover:bg-blue-50"
+                      >
+                        <Copy size={18} /> {copiedDist ? "복사됨!" : "명단 복사"}
+                      </button>
+                    ) : null}
+                  </div>
+                  <p className="text-[15px] font-bold text-blue-800">
+                    판매가 {formatAdena(item.sale_price)} · 공제 {effectiveFeeRate}% · 1인당 {formatAdena(distCalc.perPerson)}
+                  </p>
+                  {attendeeIds.length === 0 ? (
+                    <p className="text-[16px] font-semibold text-body">출석 기록된 혈원이 없어요.</p>
+                  ) : (
+                    <ul className="space-y-1.5">
+                      {attendeeIds.map((uid) => {
+                        const m = getMember(uid);
+                        return (
+                          <li
+                            key={uid}
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-3.5 py-2.5 text-[16px] font-bold text-ink"
+                          >
+                            <span>
+                              {memberName(uid)}{" "}
+                              <span className="font-mono text-[15px] font-semibold text-muted">
+                                (ID: {m?.login_id ?? uid.slice(0, 8)})
+                              </span>
+                            </span>
+                            <span className="font-extrabold text-brand">
+                              {formatAdena(distCalc.perPerson)}
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
                 </div>
                 <p className="text-center text-base font-semibold text-muted">
                   이 결과는 룰렛 기록에 영구 저장됐어요. (시드 값 % 지원자 수 = 당첨 순번)
