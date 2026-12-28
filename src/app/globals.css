@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+@theme {
+  --color-canvas: #f6f8fc;
+  --color-ink: #0f172a;
+  --color-body: #334155;
+  --color-muted: #64748b;
+  --color-line: #e2e8f0;
+  --color-brand: #2563eb;
+  --color-brand-dark: #1d4ed8;
+  --color-tint: #eff6ff;
+  --font-sans: Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui,
+    sans-serif;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 1.55;
+  word-break: keep-all;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+@layer components {
+  /* 큰 글씨 · 큰 터치 영역 입력칸 (40대 이상 눈과 손에 맞춤) */
+  .field {
+    @apply min-h-[54px] w-full rounded-2xl border-2 border-line bg-white px-4 text-lg font-medium text-ink outline-none transition-colors placeholder:font-normal placeholder:text-muted focus:border-brand;
+  }
+
+  .btn-primary {
+    @apply inline-flex min-h-[54px] w-full items-center justify-center gap-2 rounded-2xl bg-brand px-5 text-lg font-bold text-white transition-colors hover:bg-brand-dark active:bg-brand-dark disabled:bg-slate-300 disabled:text-slate-500;
+  }
+
+  .btn-secondary {
+    @apply inline-flex min-h-[54px] w-full items-center justify-center gap-2 rounded-2xl border-2 border-line bg-white px-5 text-lg font-bold text-ink transition-colors hover:bg-canvas disabled:border-slate-200 disabled:text-slate-400;
+  }
+
+  .btn-amber {
+    @apply inline-flex min-h-[54px] w-full items-center justify-center gap-2 rounded-2xl bg-amber-500 px-5 text-lg font-bold text-white transition-colors hover:bg-amber-600 disabled:bg-slate-300 disabled:text-slate-500;
+  }
+
+  .btn-ghost {
+    @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl px-4 text-base font-bold text-brand transition-colors hover:bg-tint;
+  }
+}
